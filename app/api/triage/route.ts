@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { createRequestClient, withNativeTransport, nativeOptions } from '@/lib/supabase/request';
 import { getAdminClient } from '@/lib/supabase/admin';
+import { CHAT_AI_CONSENT_VERSION } from '@/lib/anthropic-chat-consent';
 import { triageQuery } from '@/lib/triage/classifier';
 import { normalizeQuery } from '@/lib/triage/deterministic-classifier';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -10,6 +11,7 @@ import { z } from 'zod';
 const triagePayloadSchema = z.object({
   query: z.string().min(1).max(1000),
   thread_id: z.string().optional().nullable(),
+  anthropic_consent: z.unknown().optional(),
 });
 
 async function handlePOST(request: NextRequest) {
@@ -29,11 +31,11 @@ async function handlePOST(request: NextRequest) {
       );
     }
 
-    const { query, thread_id } = parsed.data;
+    const { query, thread_id, anthropic_consent } = parsed.data;
 
 
     // Run the orchestrator triage engine
-    const triageResult = await triageQuery(query);
+    const triageResult = await triageQuery(query, anthropic_consent === CHAT_AI_CONSENT_VERSION);
 
     const supabase = await createRequestClient(request);
     if (triageResult.intent === 'NAMED_OTC' || triageResult.intent === 'NAMED_POM') {

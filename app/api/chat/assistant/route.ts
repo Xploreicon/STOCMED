@@ -1,3 +1,4 @@
+import { CHAT_AI_CONSENT_VERSION } from '@/lib/anthropic-chat-consent'
 import { withNativeTransport, nativeOptions } from '@/lib/supabase/request'
 import { NextRequest, NextResponse } from 'next/server'
 import {
@@ -23,17 +24,9 @@ const chatMessageSchema = z.object({
 })
 
 const assistantPayloadSchema = z.object({
-  conversation: z.array(chatMessageSchema),
-  query: z.string().max(1000).optional().default(''),
-  userLocation: z
-    .object({
-      latitude: z.number(),
-      longitude: z.number(),
-      label: z.string(),
-    })
-    .nullable()
-    .optional(),
-  searchLocation: z.string().trim().max(200).nullable().optional(),
+  conversation: z.array(chatMessageSchema).optional().default([]),
+  query: z.string().trim().max(1000).optional().default(''),
+  anthropic_consent: z.unknown().optional(),
   pharmacies: z.array(z.record(z.string(), z.any())).optional(),
 })
 
@@ -124,22 +117,26 @@ async function handlePOST(request: NextRequest) {
       )
     }
 
-    const { conversation, query, userLocation, searchLocation, pharmacies } = parsed.data
+    const { conversation, query, anthropic_consent, pharmacies } = parsed.data
 
 
     const lastUserMessage =
       [...conversation].filter((msg) => msg.role === 'user').pop()?.content || ''
 
     // Fast-track greetings
-    if (
-      GREETING_REGEX.test(lastUserMessage.trim()) &&
-      (!query || !query.trim())
-    ) {
+    if (GREETING_REGEX.test(query || lastUserMessage.trim())) {
       return staticAssistantResponse('Hi! What medication are you looking for today?')
     }
 
-    // 1. Server-Side Triage Gating (C.2)
-    const triageResult = await triageQuery(query || lastUserMessage);
+    if (anthropic_consent !== CHAT_AI_CONSENT_VERSION) {
+      return NextResponse.json({ error: 'Anthropic chat consent is required' }, { status: 403 })
+    }
+    if (!query) {
+      return NextResponse.json({ error: 'A current chat query is required' }, { status: 400 })
+    }
+
+    // Only the current, consented query may be sent to the model classifier.
+    const triageResult = await triageQuery(query, true);
 
     // If tier is restricted, crisis, or emergency, bypass LLM entirely
     if (
@@ -161,14 +158,8 @@ async function handlePOST(request: NextRequest) {
 
     // 2. Prepare Context for ALLOW / GATE queries
     const contextLines: string[] = [
-      `Query: ${query}`,
       `Triage Tier: ${triageResult.risk_tier}`,
       `Triage Intent: ${triageResult.intent}`,
-      userLocation
-        ? `User location: ${userLocation.label} (${userLocation.latitude}, ${userLocation.longitude})`
-        : searchLocation
-          ? `User location: ${searchLocation}`
-          : 'User location: not provided',
     ]
     let requiredResultLead: string | null = null
 
@@ -201,9 +192,8 @@ async function handlePOST(request: NextRequest) {
       const medicationName =
         firstResult.generic_name || firstResult.name || firstResult.brand_name || query
       const pharmacyWord = distinctPharmacies === 1 ? 'pharmacy' : 'pharmacies'
-      const locationPhrase = searchLocation || userLocation?.label ? ' near you' : ''
       const pricePhrase = minimumPrice === null ? '' : `, from ${formatCurrency(minimumPrice)}`
-      requiredResultLead = `I found ${medicationName} at ${distinctPharmacies} ${pharmacyWord}${locationPhrase}${pricePhrase}.`
+      requiredResultLead = `I found ${medicationName} at ${distinctPharmacies} ${pharmacyWord} near you${pricePhrase}.`
       if (triageResult.risk_tier === 'GATE') {
         requiredResultLead += ' A valid prescription is required to purchase or reserve it digitally.'
       }
@@ -219,26 +209,9 @@ async function handlePOST(request: NextRequest) {
       isMedicationSearch &&
       (!pharmacies || pharmacies.length === 0)
     ) {
-      const locationPhrase = searchLocation ? ` in ${searchLocation}` : ''
       return staticAssistantResponse(
-        `I couldn't find ${query || 'that medication'}${locationPhrase} right now. Check the spelling or ask a pharmacist about an equivalent product.`
+        `I couldn't find ${query} right now. Check the spelling or ask a pharmacist about an equivalent product.`
       )
-    }
-
-    // Filter and map conversation messages to match Anthropic message format
-    const messages = conversation
-      .filter((msg) => msg.role === 'user' || msg.role === 'assistant')
-      .map((msg) => ({
-        role: msg.role as 'user' | 'assistant',
-        content: msg.content,
-      }))
-
-    // React state may not yet contain the just-submitted turn. Never omit the active query.
-    if (
-      query.trim() &&
-      (messages.at(-1)?.role !== 'user' || messages.at(-1)?.content.trim() !== query.trim())
-    ) {
-      messages.push({ role: 'user', content: query.trim() })
     }
 
     const anthropic = getAnthropicClient()
@@ -275,7 +248,7 @@ async function handlePOST(request: NextRequest) {
                 max_tokens: 60,
                 temperature: 0,
                 system: SYSTEM_PROMPT + '\n\n' + contextLines.join('\n'),
-                messages,
+                messages: [{ role: 'user', content: query }],
               },
               { timeout: 10_000, maxRetries: 1 }
             )

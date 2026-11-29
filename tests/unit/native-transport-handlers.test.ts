@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { NextRequest } from 'next/server'
+import { CHAT_AI_CONSENT_VERSION } from '@/lib/anthropic-chat-consent'
+import { triageQuery } from '@/lib/triage/classifier'
+import { getAnthropicClient } from '@/lib/anthropic'
 
 const mocks = vi.hoisted(() => ({
   cookieClient: vi.fn(),
@@ -309,8 +312,31 @@ describe('native transport through patient route handlers', () => {
     expect(text).toContain('"type":"done"')
   })
 
+  it.each([undefined, false, true, 'obsolete-version'])('keeps both Anthropic paths off for consent %s', async consent => {
+    vi.mocked(triageQuery).mockClear()
+    vi.mocked(getAnthropicClient).mockClear()
+    const body = { query: 'panadol', anthropic_consent: consent }
+    const search = await triage.POST(input('/api/triage', 'POST', false, undefined, body))
+    expect(search.status).toBe(200)
+    expect(triageQuery).toHaveBeenCalledExactlyOnceWith('panadol', false)
+    const reply = await assistant.POST(input('/api/chat/assistant', 'POST', true, ORIGIN, body))
+    expect(reply.status).toBe(403)
+    expect(reply.headers.get('access-control-allow-origin')).toBe(ORIGIN)
+    expect(triageQuery).toHaveBeenCalledTimes(1)
+    expect(getAnthropicClient).not.toHaveBeenCalled()
+  })
+
+  it('allows consented safety classification on the web', async () => {
+    vi.mocked(triageQuery).mockClear()
+    const response = await triage.POST(input('/api/triage', 'POST', false, undefined, {
+      query: 'panadol',
+      anthropic_consent: CHAT_AI_CONSENT_VERSION,
+    }))
+    expect(response.status).toBe(200)
+    expect(triageQuery).toHaveBeenCalledExactlyOnceWith('panadol', true)
+  })
+
   it('delivers assistant SSE chunks before a delayed provider stream completes', async () => {
-    const { getAnthropicClient } = await import('@/lib/anthropic')
     let release!: () => void
     const gate = new Promise<void>(resolve => { release = resolve })
     const stream = {
@@ -320,10 +346,14 @@ describe('native transport through patient route handlers', () => {
         yield { type: 'content_block_delta', delta: { type: 'text_delta', text: ' second' } }
       },
     }
-    vi.mocked(getAnthropicClient).mockReturnValueOnce({ messages: { stream: () => stream } } as any)
+    const modelStream = vi.fn(() => stream)
+    vi.mocked(getAnthropicClient).mockReturnValueOnce({ messages: { stream: modelStream } } as any)
     const response = await assistant.POST(input('/api/chat/assistant', 'POST', true, ORIGIN, {
-      conversation: [{ role: 'user', content: 'panadol' }],
+      conversation: [{ role: 'user', content: 'PRIVATE-CHAT-HISTORY' }],
       query: 'panadol',
+      anthropic_consent: CHAT_AI_CONSENT_VERSION,
+      searchLocation: 'PRIVATE-AREA',
+      userLocation: { latitude: 6.512345, longitude: 3.378901, label: 'PRIVATE-GPS' },
       pharmacies: [{ name: 'Panadol', pharmacy_id: PHARMACY }],
     }))
     expect(response.headers.get('content-type')).toContain('text/event-stream')
@@ -334,6 +364,10 @@ describe('native transport through patient route handlers', () => {
       const first = decoder.decode((await reader.read()).value)
       expect(lead).toContain('"type":"delta"')
       expect(first).toContain('first')
+      expect(modelStream).toHaveBeenCalledWith(expect.objectContaining({
+        messages: [{ role: 'user', content: 'panadol' }],
+      }), expect.any(Object))
+      expect(JSON.stringify(modelStream.mock.calls)).not.toMatch(/PRIVATE-|6\.512345|3\.378901/)
       let resolved = false
       const next = reader.read().then(chunk => { resolved = true; return chunk })
       await Promise.resolve()

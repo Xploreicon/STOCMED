@@ -21,6 +21,8 @@ import CrisisScreen from '@/components/chat/CrisisScreen';
 import SymptomIntakeForm from '@/components/chat/SymptomIntakeForm';
 import IntakeStatusTracker from '@/components/chat/IntakeStatusTracker';
 import ConsentPrompt from '@/components/chat/ConsentPrompt';
+import AnthropicConsent from '@/components/chat/AnthropicConsent';
+import { CHAT_AI_CONSENT_VERSION } from '@/lib/anthropic-chat-consent';
 import ChatMarkdown from '@/components/chat/ChatMarkdown';
 import { consumeAssistantResponse } from '@/lib/chat-stream';
 import { useFeatureFlags } from '@/components/providers/FeatureFlagsProvider';
@@ -38,11 +40,6 @@ interface Message {
   results?: any[];
   streaming?: boolean;
   createdAt: string;
-}
-
-interface ConversationMessage {
-  role: MessageRole;
-  content: string;
 }
 
 interface UserLocation {
@@ -269,7 +266,21 @@ export default function Chat() {
   const [manualLocationInput, setManualLocationInput] = useState('');
 
   const [messages, setMessages] = useState<Message[]>([]);
-  const [conversation, setConversation] = useState<ConversationMessage[]>([]);
+  const [sharing, setSharing] = useState<{ userId: string } | null>(null);
+  const sharingRef = useRef<typeof sharing>(null);
+  const allowAnthropicSharing = Boolean(sharing && sharing.userId === user?.id);
+
+  useEffect(() => {
+    sharingRef.current = null;
+    setSharing(null);
+    return () => { sharingRef.current = null; };
+  }, [user?.id]);
+
+  const changeAnthropicSharing = (allowed: boolean) => {
+    const permission = allowed && user ? { userId: user.id } : null;
+    sharingRef.current = permission;
+    setSharing(permission);
+  };
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [stage, setStage] = useState<Stage>('AWAITING_MEDICATION');
@@ -375,10 +386,6 @@ export default function Chat() {
         ...extra,
       };
       appendMessage(msg);
-      setConversation((prev) => [
-        ...prev.slice(-10),
-        { role: 'assistant', content },
-      ]);
     },
     [appendMessage]
   );
@@ -392,10 +399,6 @@ export default function Chat() {
         createdAt: new Date().toISOString(),
       };
       appendMessage(msg);
-      setConversation((prev) => [
-        ...prev.slice(-10),
-        { role: 'user', content },
-      ]);
     },
     [appendMessage]
   );
@@ -412,17 +415,15 @@ export default function Chat() {
 
   const requestAssistantMessage = useCallback(
     async (payload: {
-      conversation: ConversationMessage[];
       query: string;
       pharmacies: any[];
-      userLocation: UserLocation | null;
-      searchLocation: string | null;
     }, onDelta: (text: string) => void) => {
+      if (!allowAnthropicSharing || sharingRef.current !== sharing) return null;
       try {
         const response = await fetch('/api/chat/assistant', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ ...payload, anthropic_consent: CHAT_AI_CONSENT_VERSION }),
         });
         return await consumeAssistantResponse(response, onDelta);
       } catch (error) {
@@ -430,16 +431,18 @@ export default function Chat() {
         return null;
       }
     },
-    []
+    [allowAnthropicSharing, sharing]
   );
 
   const runSearch = useCallback(
     async ({
       medication,
       locationOverride,
+      assistantQuery,
     }: {
       medication: string;
       locationOverride?: string | null;
+      assistantQuery?: string;
     }) => {
       const trimmedMedication = medication.trim();
       if (!trimmedMedication) return;
@@ -519,12 +522,9 @@ export default function Chat() {
         });
 
         let streamedMessage = '';
-        const assistantReply = await requestAssistantMessage({
-          conversation,
-          query: trimmedMedication,
+        const assistantReply = assistantQuery ? await requestAssistantMessage({
+          query: assistantQuery,
           pharmacies: results,
-          userLocation,
-          searchLocation: effectiveLocation ?? userLocation?.label ?? null,
         }, (delta) => {
           streamedMessage += delta;
           setMessages((previous) =>
@@ -534,7 +534,7 @@ export default function Chat() {
                 : message
             )
           );
-        });
+        }) : null;
 
         const locationHint = effectiveLocation || userLocation?.label || '';
         let finalMessage = `Found it. ${trimmedMedication} is in stock at ${results.length} pharmacies within 3km of ${locationHint || 'your area'}.`;
@@ -562,10 +562,6 @@ export default function Chat() {
               : message
           )
         );
-        setConversation((previous) => [
-          ...previous.slice(-10),
-          { role: 'assistant', content: finalMessage },
-        ]);
         setStage('FOLLOW_UP');
       } catch (error) {
         console.error('Search error:', error);
@@ -577,7 +573,6 @@ export default function Chat() {
       }
     },
     [
-      conversation,
       appendMessage,
       pushAssistantMessage,
       requestAssistantMessage,
@@ -587,10 +582,10 @@ export default function Chat() {
   );
 
   const handleMedicationInput = useCallback(
-    async (text: string) => {
+    async (text: string, assistantQuery?: string) => {
       const keyword = extractMedicationKeyword(text);
       if (!keyword) return;
-      await runSearch({ medication: keyword });
+      await runSearch({ medication: keyword, assistantQuery });
     },
     [runSearch]
   );
@@ -620,9 +615,9 @@ export default function Chat() {
   );
 
   const handleFollowUpInput = useCallback(
-    async (text: string) => {
+    async (text: string, assistantQuery?: string) => {
       if (!lastQueryText) {
-        await handleMedicationInput(text);
+        await handleMedicationInput(text, assistantQuery);
         return;
       }
 
@@ -648,6 +643,7 @@ export default function Chat() {
 
       await runSearch({
         medication: keyword,
+        assistantQuery,
         locationOverride: pendingLocationLabel,
       });
     },
@@ -655,7 +651,7 @@ export default function Chat() {
   );
 
   const handleInput = useCallback(
-    async (rawInput: string) => {
+    async (rawInput: string, canShare = true) => {
       const trimmed = rawInput.trim();
       if (!trimmed) return;
 
@@ -667,12 +663,19 @@ export default function Chat() {
         return;
       }
 
+      const canSendToAnthropic = canShare && allowAnthropicSharing && sharingRef.current === sharing;
       setIsLoading(true);
       try {
         const triageRes = await fetch('/api/triage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: trimmed, thread_id: threadId }),
+          body: JSON.stringify({
+            query: trimmed,
+            thread_id: threadId,
+            anthropic_consent: canSendToAnthropic
+              ? CHAT_AI_CONSENT_VERSION
+              : undefined,
+          }),
         });
         if (!triageRes.ok) throw new Error('Triage failed');
         const triageData = await triageRes.json();
@@ -726,16 +729,18 @@ export default function Chat() {
           await handleLocationInput(trimmed);
           break;
         case 'FOLLOW_UP':
-          await handleFollowUpInput(trimmed);
+          await handleFollowUpInput(trimmed, canSendToAnthropic ? trimmed : undefined);
           break;
         default:
-          await handleMedicationInput(trimmed);
+          await handleMedicationInput(trimmed, canSendToAnthropic ? trimmed : undefined);
           break;
       }
     },
     [
       stage,
       threadId,
+      allowAnthropicSharing,
+      sharing,
       handleLocationInput,
       handleFollowUpInput,
       handleMedicationInput,
@@ -752,7 +757,7 @@ export default function Chat() {
     if (handledInitialQueryRef.current === query) return;
 
     handledInitialQueryRef.current = query;
-    void handleInput(query);
+    void handleInput(query, false);
   }, [initialQuery, isUserLoading, isNameLoading, messages.length, handleInput]);
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -885,6 +890,8 @@ export default function Chat() {
               </div>
             </div>
           )}
+
+          {user && <AnthropicConsent allowed={allowAnthropicSharing} onChange={changeAnthropicSharing} />}
 
           {/* NDPR Consent Prompt */}
           <ConsentPrompt />

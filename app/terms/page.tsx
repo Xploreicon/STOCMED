@@ -72,6 +72,11 @@ export default function TermsPage() {
                   Prescription-only medicines require a valid prescription. StocMed does not enable you to obtain prescription-only medicines without appropriate verification.
                 </li>
               </ul>
+              <p>
+                AI-assisted replies are optional. If you choose to share in chat, StocMed sends the current message
+                or medicine query to Anthropic (Claude) to support safety checks and replies. Turn off sharing in chat
+                at any time. Medicine search stays available. See our <Link href="/privacy" className="underline">Privacy Policy</Link>.
+              </p>
             </section>
 
             <section className="space-y-3">

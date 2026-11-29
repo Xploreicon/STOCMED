@@ -70,7 +70,7 @@ export default function PrivacyPage() {
                 <strong>When you search for medication:</strong> the text of your search and your general location, so we can show you nearby pharmacies that have what you need. We keep a record of your own searches so you can see your history.
               </p>
               <p>
-                <strong>When you chat with our assistant:</strong> the messages you send, so the assistant can help you find medication.
+                <strong>When you chat with our assistant:</strong> the messages you send, so StocMed can check for safety concerns and help you find medication. You can choose whether to use Anthropic for these checks and replies.
               </p>
               <p>
                 <strong>When you allow location access:</strong> your device&apos;s location, used only to find pharmacies near you. You can decline this and enter your area manually instead. We do not track your location in the background.
@@ -151,10 +151,20 @@ export default function PrivacyPage() {
               <h2 className="text-xl font-semibold text-ink font-display">Who we share with</h2>
               <ul className="list-disc pl-5 space-y-1">
                 <li><strong>Pharmacies:</strong> when you choose to contact or visit a pharmacy through StocMed, relevant details of your request are shared with that pharmacy so they can help you.</li>
+                <li>
+                  <strong>Anthropic (Claude):</strong> If you turn on sharing in chat, we send the current message
+                  or medicine query to Anthropic to support safety checks and generate replies. What you type may include health information.
+                  We do not attach your account details, device coordinates, previous chat messages or prescription files to those requests.
+                  Keep names, contact details and prescription details out of chat.
+                </li>
                 <li><strong>Delivery partners:</strong> if you choose delivery, the details needed to fulfil it are shared with the delivery provider. Payment and fulfilment are between you, the pharmacy, and the delivery provider — not StocMed.</li>
                 <li><strong>Service providers:</strong> we use trusted providers to host and secure our systems (for example, our database and error-monitoring providers). They process data on our behalf under agreement.</li>
                 <li><strong>Legal:</strong> we may disclose information where required by Nigerian law.</li>
               </ul>
+              <p>
+                Sharing with Anthropic starts off each time you open chat. You can stop future sharing in chat at any time.
+                Turning it off does not retract messages already sent. StocMed’s medicine search and built-in safety checks remain available.
+              </p>
               <p>We do not sell your personal data.</p>
             </section>
 

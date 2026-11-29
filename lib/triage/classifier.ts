@@ -15,7 +15,7 @@ const RISK_HIERARCHY: Record<RiskTier, number> = {
  * Orchestrates classification across Layer 1 (deterministic) and Layer 2 (model).
  * Takes the highest risk signal across both layers to ensure safety-first operations.
  */
-export async function triageQuery(rawQuery: string): Promise<TriageResult> {
+export async function triageQuery(rawQuery: string, allowModel = false): Promise<TriageResult> {
   // 1. Run deterministic classifier (fast path)
   const deterministicResult = classifyDeterministically(rawQuery);
 
@@ -33,8 +33,8 @@ export async function triageQuery(rawQuery: string): Promise<TriageResult> {
     };
   }
 
-  // 2. Run model classifier (Layer 2)
-  const modelResult = await classifyWithModel(rawQuery);
+  // 2. Send the query to the model only after explicit patient permission.
+  const modelResult = allowModel ? await classifyWithModel(rawQuery) : null;
 
   // 3. Resolve results: take the highest risk tier
   if (!deterministicResult && !modelResult) {

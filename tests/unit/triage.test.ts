@@ -1,5 +1,20 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { classifyDeterministically } from '@/lib/triage/deterministic-classifier'
+import { triageQuery } from '@/lib/triage/classifier'
+import { classifyWithModel } from '@/lib/triage/model-classifier'
+
+vi.mock('@/lib/triage/model-classifier', () => ({
+  classifyWithModel: vi.fn(async () => null),
+}))
+
+it('uses the model only with consent and keeps the built-in safety fast path', async () => {
+  await expect(triageQuery('panadol')).resolves.toMatchObject({ risk_tier: 'ALLOW' })
+  await expect(triageQuery('panadol', false)).resolves.toMatchObject({ risk_tier: 'ALLOW' })
+  await expect(triageQuery('I cannot breathe', true)).resolves.toMatchObject({ risk_tier: 'REDIRECT' })
+  expect(classifyWithModel).not.toHaveBeenCalled()
+  await triageQuery('panadol', true)
+  expect(classifyWithModel).toHaveBeenCalledExactlyOnceWith('panadol')
+})
 
 describe('positive-signal-only triage', () => {
   it('allows OTC medicine searches without emergency escalation', () => {
