@@ -14,6 +14,7 @@ export default function CompleteProfilePage() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [usesAppleRelay, setUsesAppleRelay] = useState(false)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [error, setError] = useState('')
   const [form, setForm] = useState({
@@ -40,10 +41,10 @@ export default function CompleteProfilePage() {
         return
       }
 
-      setForm(current => ({
-        ...current,
-        full_name: user.user_metadata?.full_name || user.user_metadata?.name || '',
-      }))
+      const name = [user.user_metadata?.full_name, user.user_metadata?.name]
+        .find((value): value is string => typeof value === 'string' && Boolean(value.trim()))
+      setForm(current => ({ ...current, full_name: name?.trim() ?? '' }))
+      setUsesAppleRelay(user.email?.toLowerCase().endsWith('@privaterelay.appleid.com') === true)
       setLoading(false)
     }
     void load()
@@ -97,12 +98,16 @@ export default function CompleteProfilePage() {
           </div>
           <h1 className="mt-5 font-display text-[30px] font-medium">Finish your patient profile</h1>
           <p className="mt-2 text-[15px] leading-6 text-ink-muted">
-            New Google accounts are patient accounts. Pharmacy registration requires email and password so we can collect PCN and pharmacy details.
+            New accounts created with Apple or Google are patient accounts. Pharmacy registration requires email and password so we can collect PCN and pharmacy details.
           </p>
+
+          {usesAppleRelay && (
+            <p className="mt-2 text-sm text-ink-muted">You can keep your Apple Hide My Email address.</p>
+          )}
 
           <form onSubmit={submit} className="mt-7 space-y-5">
             <label className="block text-sm font-medium">Full name
-              <input className={`${inputClass} mt-2`} value={form.full_name} onChange={event => setForm({ ...form, full_name: event.target.value })} />
+              <input className={`${inputClass} mt-2`} autoComplete="name" value={form.full_name} onChange={event => setForm({ ...form, full_name: event.target.value })} />
             </label>
             <label className="block text-sm font-medium">Mobile number
               <input className={`${inputClass} mt-2`} inputMode="tel" placeholder="+2348031234567" value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value.replace(/\s/g, '') })} />

@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { Logo } from '@/components/brand/Logo';
 import { GoogleOAuthButton } from '@/components/auth/GoogleOAuthButton';
+import { AppleOAuthButton } from '@/components/auth/AppleOAuthButton';
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +19,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   native_oauth_session_missing: 'Your secure session could not be found in the app. Please try again.',
   native_oauth_role_check_failed: 'Your account role could not be verified. Please try again.',
   oauth_role_sync_failed: 'Your account role could not be verified. Please try again.',
+  oauth_callback_failed: 'Sign-in did not complete. Please try again.',
   profile_lookup_failed: 'Your StocMed profile could not be verified. Please try again.',
   pharmacy_oauth_signup_not_allowed: 'New pharmacy accounts must register with email and password.',
 }
@@ -117,6 +119,10 @@ export default function Login() {
           <p className="text-[15px] text-ink-muted text-center mt-2 mb-8">Log in to continue to StocMed</p>
 
           <GoogleOAuthButton
+            next={redirectTo}
+            onError={(message) => setErrors(message ? { general: message } : {})}
+          />
+          <AppleOAuthButton
             next={redirectTo}
             onError={(message) => setErrors(message ? { general: message } : {})}
           />

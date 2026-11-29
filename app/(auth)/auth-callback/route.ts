@@ -79,6 +79,14 @@ export async function GET(request: Request) {
         // A crafted pharmacy hint is rejected before any public profile or
         // pharmacy row can be written. The database RPC enforces the same rule.
         if (decision.kind === 'reject_pharmacy_signup') {
+          // Preserve the legacy Google-only cleanup without deleting a linked
+          // Apple or email account on a rejected pharmacy signup.
+          const identities = session.user.identities
+          if (identities?.length !== 1 || identities[0].provider !== 'google') {
+            await supabase.auth.signOut()
+            if (isNativeFlow) return nativeError(nativeFlow, 'pharmacy_oauth_signup_not_allowed')
+            return NextResponse.redirect(`${origin}/login?error=pharmacy_oauth_signup_not_allowed`)
+          }
           // Supabase creates auth.users during OAuth before returning here.
           // Remove this unprofiled Google-only identity so the same address can
           // complete the required email/password pharmacy signup cleanly.
@@ -130,6 +138,10 @@ export async function GET(request: Request) {
   }
 
   if (isNativeFlow) return nativeError(nativeFlow, 'native_oauth_callback_failed')
+
+  if (requestUrl.searchParams.has('error') || requestUrl.searchParams.has('error_code')) {
+    return NextResponse.redirect(`${origin}/login?error=oauth_callback_failed`)
+  }
 
   // Fallback URL if no session is established
   return NextResponse.redirect(`${origin}/login`)

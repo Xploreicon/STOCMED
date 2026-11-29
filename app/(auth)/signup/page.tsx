@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { Logo } from '@/components/brand/Logo';
 import { GoogleOAuthButton } from '@/components/auth/GoogleOAuthButton';
+import { AppleOAuthButton } from '@/components/auth/AppleOAuthButton';
 import {
   isPcnNumberFormatValid,
   normalizePcnNumber,
@@ -319,6 +320,9 @@ export default function Signup() {
           {selectedRole === 'patient' ? (
             <>
               <GoogleOAuthButton
+                onError={(message) => setErrors(message ? { general: message } : {})}
+              />
+              <AppleOAuthButton
                 onError={(message) => setErrors(message ? { general: message } : {})}
               />
               <div className="flex items-center gap-3 my-6" aria-hidden="true">

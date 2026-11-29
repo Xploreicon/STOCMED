@@ -129,3 +129,35 @@ authorize the new callback in Google while retaining the existing callback
 for rollback. After activation and the application URL switch, verify web
 and native sign-in, signup, password recovery, and session refresh before
 retiring the old callback.
+
+## 8. Apple and Supabase Auth
+
+1. In Apple Developer, enable **Sign in with Apple** on the primary App ID
+   `com.askstocmed.patient`. Create a Services ID such as
+   `com.askstocmed.patient.web` and associate it with that App ID.
+2. In the Services ID's website settings, use
+   `iesbktqljjseiryeqbjn.supabase.co` as the domain and
+   `https://iesbktqljjseiryeqbjn.supabase.co/auth/v1/callback` as the Return URL.
+3. Create a Sign in with Apple key associated with the App ID. Keep the
+   downloaded `.p8` in the vault. Use it with the Apple Team ID, Key ID, and
+   Services ID to generate the Apple client-secret JWT. Rotate the JWT before
+   it expires. Apple permits a maximum validity of six months.
+4. In Supabase **Authentication → Providers → Apple**, enter the Services ID
+   as the first Client ID and paste the generated JWT into the client secret
+   field. Both web and iOS use this hosted provider. Enable it after the
+   Apple profile-completion migration passes the production database gate.
+5. In Supabase **Authentication → URL Configuration**, allow
+   `https://www.askstocmed.com/auth-callback` and
+   `com.askstocmed.patient://auth-callback?intent=apple`. Keep the existing
+   redirects for Google and other flows.
+6. Under **Sign in with Apple for Email Communication** in Apple Developer,
+   register the actual sender addresses or domains used by Supabase Auth and
+   by StocMed's product email. Verify SPF and DKIM so email can reach Apple
+   relay addresses. Patients can use their relay addresses as provided.
+7. Test on web and iOS with synthetic accounts. Check a first sign-in with
+   Hide My Email, completing the form with a user-entered name, and a repeat
+   sign-in that preserves the existing profile. An existing account using a
+   different email address is a separate identity.
+
+See [Supabase's Apple OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
+and [Apple's private email relay setup](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service).
