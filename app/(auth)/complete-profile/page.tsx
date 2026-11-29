@@ -126,6 +126,9 @@ export default function CompleteProfilePage() {
             {error && <p className="rounded-button border border-danger/20 bg-danger/5 px-4 py-3 text-sm font-medium text-danger" role="alert">{error}</p>}
             <Button type="submit" disabled={saving} className="h-12 w-full">{saving ? 'Saving…' : 'Continue as patient'}</Button>
           </form>
+          <p className="mt-5 text-sm text-ink-muted">
+            <Link href="/account/delete" className="text-primary underline">Delete your account</Link>
+          </p>
 
           <p className="mt-6 text-center text-sm text-ink-muted">
             Registering a pharmacy?{' '}

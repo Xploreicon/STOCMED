@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AccountDeletionForm } from '@/components/auth/AccountDeletionForm';
 import { ArrowLeft, Mail, Settings, ShieldCheck, Trash2 } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
 
@@ -75,23 +76,16 @@ export default function DeleteAccountPage() {
               </div>
               <div className="space-y-2">
                 <h2 id="in-app-deletion-heading" className="font-display text-xl font-semibold text-ink">
-                  Delete linked data in the app
+                  Delete your account in StocMed
                 </h2>
                 <p className="leading-7 text-ink-muted">
-                  Sign in, open <strong className="font-semibold text-ink">Settings</strong>, and select{' '}
-                  <strong className="font-semibold text-ink">Delete my data</strong>. This removes or
-                  anonymises linked search, chat, consent, intake, and reservation data. To close the
-                  login account as well, send the email request above.
+                  Confirm the request and reauthenticate with your usual sign-in method. This permanently deletes your
+                  login and eligible personal data, and revokes any Apple credentials StocMed receives.
                 </p>
               </div>
             </div>
 
-            <Link
-              href="/settings"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            >
-              Open StocMed Settings
-            </Link>
+            <AccountDeletionForm />
           </section>
 
           <section className="space-y-3 rounded-card border border-border bg-surface p-5" aria-labelledby="data-heading">
@@ -105,8 +99,8 @@ export default function DeleteAccountPage() {
               <li>Your account profile and personal data linked to the account are deleted or anonymised.</li>
               <li>Anonymous aggregate demand records that cannot identify you may remain.</li>
               <li>
-                Prescription records may be retained until an approved legal or safety retention period
-                ends, after which eligible records and private files are removed.
+                Prescription records are detached from your account and kept in private storage for 1,830 days from
+                submission. The scheduled purge securely deletes the records and their files when that period ends.
               </li>
             </ul>
           </section>

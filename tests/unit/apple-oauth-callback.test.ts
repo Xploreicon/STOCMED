@@ -15,6 +15,8 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('@/lib/supabase/admin', () => ({ getAdminClient }))
 
+vi.mock('@/lib/auth/account-deletion', () => ({ completeDeletionOAuth: vi.fn() }))
+
 import { GET } from '@/app/(auth)/auth-callback/route'
 
 const origin = 'https://www.askstocmed.com'

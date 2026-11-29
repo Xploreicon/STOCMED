@@ -23,6 +23,8 @@ const OAUTH_IDENTITY_COMPLETION_ROUTES = new Set([
   '/auth/native/complete',
   '/auth/native/start',
   '/complete-profile',
+  '/account/delete',
+  '/api/privacy/delete-my-data',
   '/update-password',
 ])
 

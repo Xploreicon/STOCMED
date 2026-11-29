@@ -9,6 +9,11 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: mocks.cookieClient }))
 vi.mock('@/lib/supabase/admin', () => ({ getAdminClient: mocks.getAdminClient }))
+vi.mock('@/lib/auth/account-deletion', () => ({
+  deletionProvider: () => 'password',
+  verifyDeletionPassword: async () => true,
+  eraseVerifiedPatient: async () => true,
+}))
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: () => ({ success: true }) }))
 vi.mock('@/lib/notifications/reservations', () => ({ sendReservationNotifications: mocks.sendReservationNotifications }))
 vi.mock('@/lib/triage/classifier', () => ({
@@ -124,7 +129,7 @@ const cases: Case[] = [
   { path: '/api/reservations/prescription', method: 'GET', handler: prescription.GET, status: 200, expected: { submissions: [] } },
   { path: '/api/notifications/preferences', method: 'GET', handler: preferences.GET, status: 200, expected: { preferences: prefs } },
   { path: '/api/notifications/preferences', method: 'PUT', handler: preferences.PUT, body: prefs, status: 200, expected: { preferences: prefs } },
-  { path: '/api/privacy/delete-my-data', method: 'DELETE', handler: privacy.DELETE, status: 200, expected: { success: true, private_files_removed: 0, private_files_queued: false } },
+  { path: '/api/privacy/delete-my-data', method: 'POST', handler: privacy.POST, body: { confirm: true, password: 'fixture' }, status: 200, expected: { deleted: true } },
   { path: '/auth/native/complete', method: 'POST', handler: completion.POST, body: { next: '/history' }, status: 200, expected: { destination: '/history' } },
 ]
 
@@ -188,7 +193,7 @@ describe('native transport through patient route handlers', () => {
 
   // Set I1_BASELINE_ROOT to a read-only snapshot made before the transport
   // changes to compare each actual old handler against the new cookie path.
-  it.skipIf(!process.env.I1_BASELINE_ROOT).each(cases)(
+  it.skipIf(!process.env.I1_BASELINE_ROOT).each(cases.filter(c => c.path !== '/api/privacy/delete-my-data'))(
     '$method $path matches the pre-change cookie status and bytes', async testCase => {
       const pathname = testCase.path.split('?')[0]
       const file = `${process.env.I1_BASELINE_ROOT}/app${pathname}/route.ts`
@@ -212,8 +217,7 @@ describe('native transport through patient route handlers', () => {
   })
 
   it.each(paths)('%s supplies native-only preflight', async (path, mod) => {
-    const method = path === '/api/privacy/delete-my-data' ? 'DELETE'
-      : path === '/api/notifications/preferences' ? 'PUT'
+    const method = path === '/api/notifications/preferences' ? 'PUT'
         : path === '/api/drugs/search' ? 'GET' : 'POST'
     const response = await mod.OPTIONS(new NextRequest(`https://www.askstocmed.com${path}`, {
       method: 'OPTIONS', headers: { Origin: ORIGIN, 'Access-Control-Request-Method': method, 'Access-Control-Request-Headers': 'authorization,content-type' },
@@ -401,7 +405,7 @@ describe('native transport through patient route handlers', () => {
     expect(await complete.json()).toEqual({ destination: '/complete-profile' })
   })
 
-  it.each(cases.filter(testCase => testCase.path !== '/auth/native/complete'))(
+  it.each(cases.filter(testCase => !['/auth/native/complete', '/api/privacy/delete-my-data'].includes(testCase.path)))(
     '$method $path rejects a role-less bearer as cookie middleware does', async testCase => {
       role = undefined
       persistedRole = undefined

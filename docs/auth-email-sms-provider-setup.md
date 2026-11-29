@@ -161,3 +161,16 @@ retiring the old callback.
 
 See [Supabase's Apple OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
 and [Apple's private email relay setup](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service).
+
+## 9. Patient account deletion
+
+- Set the server-only environment variables `APPLE_OAUTH_CLIENT_ID` to the
+  existing Apple Services ID and `APPLE_OAUTH_CLIENT_SECRET` to its current
+  client-secret JWT. Rotate this server secret when rotating the Supabase
+  Apple provider secret. Keep the private key in the vault.
+- Set `NEXT_PUBLIC_SITE_URL` to the Supabase Auth Site URL so the hosted deletion
+  flow can return through `/auth-callback`. The existing callback forwards the
+  iOS result to the app after the server finishes deletion.
+- Before release, test deletion with a dedicated Apple account that is safe to
+  delete. Verify Apple revocation, account removal, and preservation of an
+  unexpired synthetic prescription and its purge deadline.

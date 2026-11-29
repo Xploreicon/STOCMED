@@ -1,3 +1,4 @@
+import { completeDeletionOAuth } from '@/lib/auth/account-deletion'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import type { Session } from '@supabase/supabase-js'
@@ -36,6 +37,7 @@ function nativeSession(flow: string, session: Session, destination: string) {
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
+  if (requestUrl.searchParams.has('delete_account')) return completeDeletionOAuth(requestUrl)
   const code = requestUrl.searchParams.get('code')
   const type = requestUrl.searchParams.get('type')
   const origin = requestUrl.origin

@@ -8,7 +8,7 @@ const nativeMethods: Record<string, readonly string[]> = {
   '/api/reservations': ['GET', 'POST', 'PATCH'],
   '/api/reservations/prescription': ['GET', 'POST'],
   '/api/notifications/preferences': ['GET', 'PUT'],
-  '/api/privacy/delete-my-data': ['DELETE'],
+  '/api/privacy/delete-my-data': ['POST'],
   '/auth/native/complete': ['POST'],
 }
 

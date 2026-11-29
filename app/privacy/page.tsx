@@ -143,7 +143,7 @@ export default function PrivacyPage() {
               <p>
                 After the retention period, a scheduled purge securely deletes the prescription image from private
                 storage and removes its submission record. You can request deletion of your other data at any time.
-                A deletion request does not shorten the required prescription retention period.
+                Account deletion detaches the submission from your account. The 1,830-day retention period still runs from the date of submission.
               </p>
             </section>
 
@@ -164,7 +164,7 @@ export default function PrivacyPage() {
               <ul className="list-disc pl-5 space-y-1">
                 <li><strong>Access</strong> the information we hold about you.</li>
                 <li><strong>Correct</strong> information that is wrong.</li>
-                <li><strong>Delete</strong> your data — the app includes a &ldquo;delete my data&rdquo; function that removes your search history, chat history, consent records, and related data. You can also contact us.</li>
+                <li><strong>Delete</strong> your data — sign in and use Delete account in Settings to remove your login and eligible personal data. Prescription records are detached and retained for the required period. You can also contact us.</li>
                 <li><strong>Withdraw consent</strong> for demand-insights use at any time, in your settings, without losing access to the core service.</li>
                 <li><strong>Complain</strong> to the Nigeria Data Protection Commission if you believe we have mishandled your data.</li>
               </ul>

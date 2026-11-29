@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/auth/account-deletion', () => ({ completeDeletionOAuth: vi.fn() }))
 import { parseNativeOAuthCallback } from '@/lib/auth/native-oauth'
 
 const mocks = vi.hoisted(() => ({
