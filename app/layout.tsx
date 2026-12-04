@@ -93,7 +93,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${sourceSerif.variable}`}>
       <body className="font-body antialiased">
-        <FeatureFlagsProvider staffedSafetyFlowsEnabled={staffedSafetyFlowsEnabled}>
+        <FeatureFlagsProvider staffedSafetyFlowsEnabled={staffedSafetyFlowsEnabled} conciergeEnabled={process.env.CONCIERGE_ENABLED === 'true'}>
           <ReactQueryProvider>
             {children}
             <Toaster position="top-right" richColors />

@@ -3,6 +3,7 @@
   "crons": [
     { "path": "/api/cron/expire-reservations", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/purge-prescriptions", "schedule": "17 * * * *" },
+    { "path": "/api/cron/concierge-alerts", "schedule": "* * * * *" },
     { "path": "/api/cron/dispatch-notifications", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/welcome-emails", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/reservation-reminders", "schedule": "*/10 * * * *" },

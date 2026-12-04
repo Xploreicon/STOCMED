@@ -4,6 +4,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 
 interface FeatureFlags {
   staffedSafetyFlowsEnabled: boolean;
+  conciergeEnabled?: boolean;
 }
 
 const FeatureFlagsContext = createContext<FeatureFlags>({
@@ -13,9 +14,10 @@ const FeatureFlagsContext = createContext<FeatureFlags>({
 export function FeatureFlagsProvider({
   children,
   staffedSafetyFlowsEnabled,
+  conciergeEnabled = false,
 }: FeatureFlags & { children: ReactNode }) {
   return (
-    <FeatureFlagsContext.Provider value={{ staffedSafetyFlowsEnabled }}>
+    <FeatureFlagsContext.Provider value={{ staffedSafetyFlowsEnabled, conciergeEnabled }}>
       {children}
     </FeatureFlagsContext.Provider>
   );

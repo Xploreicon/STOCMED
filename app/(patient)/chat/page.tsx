@@ -13,6 +13,8 @@ import Link from 'next/link';
 import { Send, Loader2, MapPin } from 'lucide-react';
 import { useUser } from '@/hooks/useUser';
 import { Button } from '@/components/ui/button';
+import { conciergeCopy } from '@/lib/concierge/copy';
+import { isStocMedAppUserAgent } from '@/lib/native-app';
 import { createClient } from '@/lib/supabase/client';
 
 import EmergencyScreen from '@/components/chat/EmergencyScreen';
@@ -39,6 +41,7 @@ interface Message {
   content: string;
   results?: any[];
   streaming?: boolean;
+  conciergeSearch?: { query: string; area?: string };
   createdAt: string;
 }
 
@@ -258,7 +261,7 @@ export default function Chat() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   const { user, isLoading: isUserLoading } = useUser();
-  const { staffedSafetyFlowsEnabled } = useFeatureFlags();
+  const { staffedSafetyFlowsEnabled, conciergeEnabled } = useFeatureFlags();
 
   const [threadId] = useState(() => generateMessageId());
   const [activeSafetyScreen, setActiveSafetyScreen] = useState<'emergency' | 'restricted' | 'crisis' | 'symptom_intake' | 'intake_tracker' | null>(null);
@@ -511,6 +514,18 @@ export default function Chat() {
         setPendingMedication(trimmedMedication);
         setPendingLocationLabel(effectiveLocation || null);
 
+        if (!results.length && conciergeEnabled && !isStocMedAppUserAgent(navigator.userAgent)) {
+          appendMessage({
+            id: generateMessageId(),
+            role: 'assistant',
+            content: conciergeCopy.noResults,
+            conciergeSearch: { query: trimmedMedication, area: effectiveLocation || undefined },
+            createdAt: new Date().toISOString(),
+          });
+          setStage('FOLLOW_UP');
+          return;
+        }
+
         const assistantMessageId = generateMessageId();
         appendMessage({
           id: assistantMessageId,
@@ -578,6 +593,7 @@ export default function Chat() {
       requestAssistantMessage,
       userLocation,
       pendingLocationLabel,
+      conciergeEnabled,
     ]
   );
 
@@ -953,6 +969,11 @@ export default function Chat() {
                 {isAssistant ? (
                   <div className="self-start bg-[var(--surface)] text-[var(--ink)] text-[15px] font-normal leading-[1.55] px-[18px] py-[14px] rounded-[12px_12px_12px_2px] max-w-[85%] text-left">
                     <ChatMarkdown content={message.content} />
+                    {message.conciergeSearch && <Link href="/find" className="inline-flex min-h-11 items-center font-medium text-primary underline" onClick={() => {
+                      try {
+                        window.sessionStorage.setItem('stocmed:concierge-search', JSON.stringify(message.conciergeSearch));
+                      } catch { /* The callback form can still accept manual entry. */ }
+                    }}>{conciergeCopy.requestCallback}</Link>}
                     {message.streaming && (
                       <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-primary align-middle" />
                     )}

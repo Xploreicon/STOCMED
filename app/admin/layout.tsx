@@ -46,6 +46,7 @@ export default async function AdminLayout({
       : []),
     ...(userData.is_admin
       ? [
+          ...(process.env.CONCIERGE_ENABLED === 'true' ? [{ href: '/admin/searches', label: 'Searches', icon: PackageSearch }] : []),
           { href: '/admin/audit', label: 'Triage logs', icon: Database },
           { href: '/admin/pharmacy-verifications', label: 'Pharmacy verification', icon: Building2 },
           { href: '/admin/catalogue-review', label: 'Catalogue review', icon: PackageSearch },

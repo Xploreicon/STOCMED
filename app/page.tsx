@@ -21,8 +21,13 @@ const HOW_IT_WORKS = [
   { n: '03', icon: PackageCheck, title: 'Reserve & go', body: "Reserve your medication so it's held for you, then walk in and pick it up." },
 ] satisfies Array<{ n: string; icon: LucideIcon; title: string; body: string }>;
 
-export default async function Landing() {
+export default async function Landing({ searchParams }: { searchParams?: { src?: string } }) {
   const isNativeApp = isStocMedAppUserAgent(headers().get('user-agent'));
+  const guestSearch = !isNativeApp && process.env.CONCIERGE_ENABLED === 'true';
+  const source = searchParams?.src;
+  const patientEntry = guestSearch
+    ? { pathname: '/find', query: typeof source === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(source) ? { src: source } : {} }
+    : '/signup?role=patient';
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -52,7 +57,7 @@ export default async function Landing() {
           <div className="flex items-center gap-3">
             <Link href="/login" className="text-[15px] font-medium text-primary px-4 py-2.5">Sign in</Link>
             <Link
-              href="/signup?role=patient"
+              href={patientEntry}
               className="h-11 flex items-center px-5 bg-primary text-white text-[15px] font-medium rounded-button whitespace-nowrap hover:bg-[var(--primary-hover)]"
             >
               Get started
@@ -76,7 +81,7 @@ export default async function Landing() {
               StocMed&apos;s AI checks real-time stock across pharmacies near you, compares prices, and tells you exactly where to go — before you leave the house.
             </p>
             <div className="flex flex-wrap gap-4 mt-9">
-              <Link href="/signup?role=patient" className="h-12 flex items-center justify-center px-7 bg-primary text-white text-[16px] font-medium rounded-button hover:bg-[var(--primary-hover)]">
+              <Link href={patientEntry} className="h-12 flex items-center justify-center px-7 bg-primary text-white text-[16px] font-medium rounded-button hover:bg-[var(--primary-hover)]">
                 Find medication
               </Link>
               {!isNativeApp && (
