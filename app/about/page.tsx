@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Award,
   CheckCircle2,
+  Cloud,
   HeartHandshake,
   ShieldCheck,
   Stethoscope,
@@ -114,6 +115,18 @@ export default function AboutPage() {
               <div className="text-xs text-ink-muted">Unified Medicines &amp; Frontstore POS</div>
             </div>
           </div>
+        </section>
+
+        <section id="azure-plans" className="scroll-mt-24 bg-white border border-border rounded-card-lg p-8 sm:p-12 shadow-sm space-y-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Cloud aria-hidden="true" className="h-5 w-5" />
+            </div>
+            <h2 className="font-display font-medium text-2xl text-ink">Our plans for Microsoft Azure</h2>
+          </div>
+          <p className="text-base text-ink-muted leading-relaxed">
+            As StocMed grows, we plan to use Azure OpenAI to improve medication search and support symptom matching in our assistant. We also plan to use Azure Database for PostgreSQL to store pharmacy inventory and keep stock availability up to date as more pharmacies join.
+          </p>
         </section>
 
         {/* FOUNDING TEAM */}
@@ -230,7 +243,10 @@ export default function AboutPage() {
       {/* FOOTER */}
       <footer className="bg-white border-t border-border px-6 py-8">
         <div className="mx-auto max-w-[1000px] flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
-          <div>&copy; 2026 StocMed Health Ltd. All rights reserved.</div>
+          <div className="flex flex-wrap gap-x-3 gap-y-2">
+            <span>Founded in 2025</span>
+            <span>&copy; 2026 StocMed Health Ltd. All rights reserved.</span>
+          </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/privacy" className="hover:text-ink">
               Privacy Policy

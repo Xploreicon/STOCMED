@@ -301,7 +301,10 @@ export default async function Landing({ searchParams }: { searchParams?: { src?:
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-border">
-            <span className="text-[13px] text-ink-light">© 2026 StocMed Health Ltd. All rights reserved.</span>
+            <div className="flex flex-wrap gap-x-3 gap-y-2 text-[13px] text-ink-light">
+              <span>Founded in 2025</span>
+              <span>© 2026 StocMed Health Ltd. All rights reserved.</span>
+            </div>
             <div className="flex items-center gap-6 text-[13px] text-ink-light">
               <Link href="/privacy" className="hover:text-ink">Privacy</Link>
               <Link href="/terms" className="hover:text-ink">Terms</Link>
