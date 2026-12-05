@@ -47,6 +47,11 @@ const CREDENTIALS = [
   },
 ];
 
+const FOUNDING_TEAM = [
+  { name: 'Adaku Agwunobi', linkedInUrl: 'https://www.linkedin.com/in/adaku-agwunobi-892b5a286/' },
+  { name: 'Divine Favour', linkedInUrl: 'https://www.linkedin.com/in/divine-favour/' },
+];
+
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-surface text-ink">
@@ -122,6 +127,19 @@ export default function AboutPage() {
           <p className="text-base text-ink-muted leading-relaxed">
             StocMed was founded by practicing pharmacists and software engineers who have lived the daily realities of Nigerian community pharmacy. We know the pain of stock-outs, expiring drugs, and manual ledger reconciliations. We built StocMed from the ground up to solve these frontline operational challenges while safeguarding patient health.
           </p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {FOUNDING_TEAM.map(({ name, linkedInUrl }) => (
+              <li key={linkedInUrl}>
+                <a
+                  href={linkedInUrl}
+                  className="inline-flex flex-wrap items-baseline gap-x-2 rounded-card border border-border px-4 py-3 text-sm hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <span className="font-semibold text-ink">{name}</span>
+                  <span className="text-primary underline">LinkedIn</span>
+                </a>
+              </li>
+            ))}
+          </ul>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             {[
               'Licensed Pharmacists with Pharmacists Council of Nigeria (PCN) credentials',
@@ -213,13 +231,16 @@ export default function AboutPage() {
       <footer className="bg-white border-t border-border px-6 py-8">
         <div className="mx-auto max-w-[1000px] flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
           <div>&copy; 2026 StocMed Health Ltd. All rights reserved.</div>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/privacy" className="hover:text-ink">
               Privacy Policy
             </Link>
             <Link href="/terms" className="hover:text-ink">
               Terms of Service
             </Link>
+            <a href="https://www.linkedin.com/company/stocmed/" className="hover:text-ink hover:underline">
+              StocMed on LinkedIn
+            </a>
           </div>
         </div>
       </footer>

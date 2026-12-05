@@ -291,6 +291,11 @@ export default async function Landing({ searchParams }: { searchParams?: { src?:
                   {col.links.map(([label, href]) => (
                     <Link key={label} href={href} className="text-[14px] text-ink-muted hover:text-ink font-normal">{label}</Link>
                   ))}
+                  {col.h === 'Company' && (
+                    <a href="https://www.linkedin.com/company/stocmed/" className="text-[14px] text-ink-muted hover:text-ink hover:underline font-normal">
+                      StocMed on LinkedIn
+                    </a>
+                  )}
                 </div>
               </div>
             ))}
