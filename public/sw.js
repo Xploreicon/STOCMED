@@ -107,6 +107,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Let the authenticated pharmacy router fetch its own transitions and prefetches.
+  if (event.request.mode !== 'navigate' && (url.pathname === '/pharmacy' || url.pathname.startsWith('/pharmacy/'))) {
+    return;
+  }
+
   // Safari rejects redirected navigation responses returned by a service worker.
   // Keep navigations network-first and rebuild followed redirects as clean responses.
   if (event.request.mode === 'navigate') {

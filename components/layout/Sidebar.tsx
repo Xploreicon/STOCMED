@@ -62,43 +62,50 @@ const pharmacyNavItems: NavItem[] = [
   { label: 'Reservations', icon: ClipboardCheck, href: '/pharmacy/reservations', feature: 'reservations' },
   { label: 'Shifts', icon: Wallet, href: '/pharmacy/shifts' },
   { label: 'Reports', icon: BarChart3, href: '/pharmacy/reports' },
-  { label: 'Settings', icon: Settings, href: '/pharmacy/settings' },
 ];
+
+const pharmacySettings: NavItem = { label: 'Settings', icon: Settings, href: '/pharmacy/settings' };
 
 export const Sidebar: React.FC<SidebarProps> = ({ userType, className, onNavigate }) => {
   const pathname = usePathname();
   const { isEnabled } = usePharmacyFeatures();
   const navItems = (userType === 'patient' ? patientNavItems : pharmacyNavItems)
     .filter(item => userType === 'patient' || !item.feature || isEnabled(item.feature));
+  const isPharmacy = userType === 'pharmacy';
+
+  function link(item: NavItem) {
+    const isActive = pathname === item.href
+      || (item.href === pharmacySettings.href && pathname.startsWith('/pharmacy/settings/'));
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onNavigate}
+        aria-current={isPharmacy && isActive ? 'page' : undefined}
+        className={cn(
+          'flex items-center gap-3 px-3.5 py-3 rounded-button text-[15px] transition-colors',
+          isActive
+            ? 'bg-surface text-primary font-medium'
+            : 'text-ink-muted hover:bg-surface hover:text-ink'
+        )}
+      >
+        <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+        <span>{item.label}</span>
+      </Link>
+    );
+  }
 
   return (
-    <aside
-      className={cn(
-        'w-60 flex-shrink-0 border-r border-border bg-white px-4 py-6 flex flex-col gap-1',
-        className
-      )}
-    >
-      {navItems.map((item) => {
-        const isActive = pathname === item.href;
-        const Icon = item.icon;
-
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            className={cn(
-              'flex items-center gap-3 px-3.5 py-3 rounded-button text-[15px] transition-colors',
-              isActive
-                ? 'bg-surface text-primary font-medium'
-                : 'text-ink-muted hover:bg-surface hover:text-ink'
-            )}
-          >
-            <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
+    <aside className={cn('w-60 flex-shrink-0 border-r border-border bg-white px-4 py-6 flex flex-col gap-1', isPharmacy && 'min-h-0', className)}>
+      {isPharmacy ? (
+        <>
+          <nav aria-label="Pharmacy navigation" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+            {navItems.map(link)}
+          </nav>
+          <div className="shrink-0 border-t border-border pt-2">{link(pharmacySettings)}</div>
+        </>
+      ) : navItems.map(link)}
     </aside>
   );
 };

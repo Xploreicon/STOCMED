@@ -23,23 +23,38 @@ type PharmacyFeaturesContextValue = {
   features: Partial<Record<PharmacyFeatureKey, FeatureRecord>>
   isEnabled: (key: PharmacyFeatureKey) => boolean
   isLoading: boolean
+  error: Error | null
+  reload: () => void
+  queryKey: readonly ['pharmacy-features', string | null]
 }
 
 const PharmacyFeaturesContext = createContext<PharmacyFeaturesContextValue>({
   features: {},
   isEnabled: () => false,
   isLoading: true,
+  error: null,
+  reload: () => {},
+  queryKey: ['pharmacy-features', null],
 })
 
-export function PharmacyFeaturesProvider({ children }: { children: ReactNode }) {
-  const { data, isLoading } = useQuery<{ features: FeatureRecord[] }>({
-    queryKey: ['pharmacy-features'],
-    queryFn: async () => {
-      const response = await fetch('/api/pharmacy/features')
+export function PharmacyFeaturesProvider({ children, ownerId, initialFeatures }: {
+  children: ReactNode
+  ownerId: string | null
+  initialFeatures?: FeatureRecord[]
+}) {
+  const queryKey = useMemo(() => ['pharmacy-features', ownerId] as const, [ownerId])
+  const { data, isLoading, error, refetch } = useQuery<{ features: FeatureRecord[] }>({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const response = await fetch('/api/pharmacy/features', { signal, cache: 'no-store' })
       if (!response.ok) throw new Error('Could not load pharmacy features')
       return response.json()
     },
+    enabled: Boolean(ownerId),
+    initialData: initialFeatures ? { features: initialFeatures } : undefined,
     staleTime: 30_000,
+    refetchOnWindowFocus: 'always',
+    retry: 1,
   })
 
   const features = useMemo(
@@ -51,7 +66,10 @@ export function PharmacyFeaturesProvider({ children }: { children: ReactNode }) 
     features,
     isEnabled: key => isPharmacyFeatureAvailable(key) && features[key]?.is_enabled === true,
     isLoading,
-  }), [features, isLoading])
+    error,
+    reload: () => { void refetch() },
+    queryKey,
+  }), [features, isLoading, error, refetch, queryKey])
 
   return <PharmacyFeaturesContext.Provider value={value}>{children}</PharmacyFeaturesContext.Provider>
 }

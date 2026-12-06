@@ -84,7 +84,6 @@ export default function PharmacySettings() {
     data: pharmacy,
     isLoading,
     isFetching,
-    isError: isPharmacyProfileError,
     error: pharmacyProfileError,
     refetch: refetchPharmacyProfile,
   } = useQuery({
@@ -337,7 +336,7 @@ export default function PharmacySettings() {
     );
   }
 
-  if (isPharmacyProfileError || !pharmacy?.id) {
+  if (!pharmacy?.id) {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-[560px] items-center justify-center px-4">
         <div className="w-full rounded-card border border-danger/25 bg-danger/5 p-5 text-center sm:p-6" role="alert">

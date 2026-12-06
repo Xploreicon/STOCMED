@@ -89,6 +89,9 @@ export async function ensurePharmacyRecord(
   }
 
   if (existingPharmacy) {
+    if (metadata.pharmacy_id === existingPharmacy.id && metadata.pharmacy_profile == null) {
+      return existingPharmacy as PharmacyRow
+    }
     try {
       const { error: updateError } = await supabase.auth.updateUser({
         data: {

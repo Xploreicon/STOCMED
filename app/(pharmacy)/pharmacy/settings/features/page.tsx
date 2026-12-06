@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
   BarChart3,
@@ -93,8 +93,18 @@ type FeaturesResponse = {
   skipped: PharmacyFeatureKey[]
 }
 
+function FeaturesFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto w-full max-w-5xl pb-10">
+      <h1 className="mb-7 text-2xl font-medium text-ink">Settings</h1>
+      <SettingsTabStrip active="features" />
+      {children}
+    </div>
+  )
+}
+
 export default function FeaturesPage() {
-  const { isEnabled, isLoading } = usePharmacyFeatures()
+  const { isEnabled, isLoading, error: featureError, reload: reloadFeatures, queryKey: featuresQueryKey } = usePharmacyFeatures()
   const queryClient = useQueryClient()
   const [pending, setPending] = useState<PendingChange | null>(null)
   const [changed, setChanged] = useState<FeaturesResponse['changed']>([])
@@ -104,6 +114,7 @@ export default function FeaturesPage() {
     data: spSettings,
     isLoading: isSpSettingsLoading,
     error: spSettingsError,
+    refetch: reloadSpSettings,
   } = useQuery<{ configured: boolean }>({
     queryKey: ['sp-authorization-settings'],
     queryFn: async () => {
@@ -113,6 +124,7 @@ export default function FeaturesPage() {
       return body
     },
     staleTime: 30_000,
+    retry: 1,
   })
 
   const mutation = useMutation({
@@ -133,12 +145,16 @@ export default function FeaturesPage() {
       if (!response.ok) throw new Error(errorMessage || 'Could not update features')
       return result as FeaturesResponse
     },
+    onMutate: () => queryClient.cancelQueries({ queryKey: featuresQueryKey, exact: true }),
     onSuccess: async result => {
-      queryClient.setQueryData(['pharmacy-features'], { features: result.features })
+      await queryClient.cancelQueries({ queryKey: featuresQueryKey, exact: true })
+      queryClient.setQueryData(featuresQueryKey, { features: result.features })
       setChanged(result.changed ?? [])
       setSkipped(result.skipped ?? [])
       setPending(null)
-      await queryClient.invalidateQueries({ queryKey: ['pharmacy-profile'] })
+      if (result.changed?.some(change => change.feature_key === 'reservations')) {
+        void queryClient.invalidateQueries({ queryKey: ['pharmacy-profile'] })
+      }
     },
   })
 
@@ -153,25 +169,31 @@ export default function FeaturesPage() {
 
   if (isLoading || isSpSettingsLoading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <FeaturesFrame>
+        <div className="mt-8 flex items-center gap-3 py-6 text-sm text-ink-muted" role="status">
+          <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+          Loading feature settings…
+        </div>
+      </FeaturesFrame>
     )
   }
 
-  if (spSettingsError) {
+  if (featureError || spSettingsError) {
     return (
-      <p className="mx-auto mt-10 max-w-2xl text-sm font-medium text-danger" role="alert">
-        {spSettingsError.message}
-      </p>
+      <FeaturesFrame>
+        <div className="mt-8 space-y-3">
+          <p className="text-sm font-medium text-danger" role="alert">{featureError?.message ?? spSettingsError?.message}</p>
+          <Button type="button" variant="outline" onClick={() => {
+            if (featureError) reloadFeatures()
+            if (spSettingsError) void reloadSpSettings()
+          }}>Try again</Button>
+        </div>
+      </FeaturesFrame>
     )
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl pb-10">
-      <h1 className="mb-7 text-2xl font-medium text-ink">Settings</h1>
-      <SettingsTabStrip active="features" />
-
+    <FeaturesFrame>
       <header className="mt-8">
         <h2 className="text-3xl font-semibold text-ink">Features</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">
@@ -301,6 +323,6 @@ export default function FeaturesPage() {
         }}
         onClose={() => setPending(null)}
       />
-    </div>
+    </FeaturesFrame>
   )
 }
