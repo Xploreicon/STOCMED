@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SpAuthorizationModal } from '@/components/pharmacy/SpAuthorizationModal'
+import { PharmacySalesAnalysis } from '@/components/pharmacy/PharmacySalesAnalysis'
 import { usePharmacyFeatures } from '@/components/providers/PharmacyFeaturesProvider'
+import type { SalesDay, SoldProduct } from '@/lib/pharmacy-sales-analysis'
 import {
   clearCachedSpToken,
   getCachedSpToken,
@@ -20,16 +22,17 @@ import { withStaffSessionHeader } from '@/lib/staff-session-client'
 
 type Reports = {
   range: { from: string; to: string }
-  daily_sales: Array<{ sale_date: string; transaction_count: number; item_count: number; total_sales: number; medicine_sales: number; store_sales: number; medicine_items: number; store_items: number; cash: number | null; bank_transfer: number | null; terminal: number | null; other: number | null }>
+  daily_sales: Array<SalesDay & { sale_date: string; cash: number | null; bank_transfer: number | null; terminal: number | null; other: number | null }>
   stock_valuation: Array<{ inventory_id: string; department: 'medicine' | 'store'; generic_name: string; brand_name: string | null; strength: string; quantity: number; unit_cost: number; retail_price: number; cost_value: number; retail_value: number }>
-  margin_per_product: Array<{ inventory_id: string; department: 'medicine' | 'store'; generic_name: string; brand_name: string | null; strength: string; quantity_sold: number; revenue: number; cogs: number; margin: number; cost_estimated?: boolean }>
+  margin_per_product: Array<SoldProduct & { cogs: number; margin: number; cost_estimated?: boolean }>
   dead_stock: Array<{ inventory_id: string; department: 'medicine' | 'store'; generic_name: string; brand_name: string | null; strength: string; quantity: number; last_sale_at: string | null; capital_tied_up: number }>
   expiry_exposure: Array<{ days: number; department: 'medicine' | 'store'; cost_value: number; retail_value: number; units: number }>
 }
 
 const iso = (date: Date) => date.toISOString().slice(0, 10)
 const money = (value: number | null | undefined) => `₦${Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-const label = (item: { generic_name: string; brand_name: string | null; strength: string }) => `${item.brand_name || item.generic_name} ${item.strength}`
+const label = (item: { generic_name: string | null; brand_name: string | null; strength: string | null }) =>
+  [item.brand_name || item.generic_name || 'Unnamed product', item.strength].filter(Boolean).join(' ')
 const total = <T,>(rows: T[], field: keyof T) => rows.reduce((sum, row) => sum + Number(row[field] || 0), 0)
 
 export default function ReportsPage() {
@@ -141,7 +144,7 @@ export default function ReportsPage() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div><h1 className="text-2xl font-bold text-ink">Reports</h1><p className="mt-1 text-sm text-ink-muted">Sales, stock, margin, dead stock, and expiry. Nothing else.</p></div>
+        <div><h1 className="text-2xl font-bold text-ink">Reports</h1><p className="mt-1 text-sm text-ink-muted">See sales, stock, margin, and expiry for your pharmacy.</p></div>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-ink-muted">From<Input className="mt-1" type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
           <label className="text-xs text-ink-muted">To<Input className="mt-1" type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
@@ -158,10 +161,15 @@ export default function ReportsPage() {
         </p>
       </section>
 
-      <Tabs defaultValue="daily">
-        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-5">
+      <Tabs defaultValue="analysis">
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-6">
+          <TabsTrigger value="analysis">Sales analysis</TabsTrigger>
           <TabsTrigger value="daily">Daily / Z</TabsTrigger><TabsTrigger value="valuation">Valuation</TabsTrigger><TabsTrigger value="margin">Margin</TabsTrigger><TabsTrigger value="dead">Dead stock</TabsTrigger><TabsTrigger value="expiry">Expiry</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="analysis">
+          <PharmacySalesAnalysis dailySales={reports.daily_sales} products={reports.margin_per_product} />
+        </TabsContent>
 
         <TabsContent value="daily" className="space-y-3">
           <div className="flex justify-end"><Link href="/pharmacy/shifts"><Button variant="outline"><Printer className="mr-2 h-4 w-4" />Printable shift Z-report</Button></Link></div>
